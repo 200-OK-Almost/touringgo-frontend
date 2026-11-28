@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-type RevealCallback = () => void;
+type RevealCallback = (isIntersecting: boolean) => void;
 
 let observer: IntersectionObserver | null = null;
 const callbacks = new WeakMap<Element, RevealCallback>();
@@ -14,18 +14,12 @@ function getObserver(): IntersectionObserver | null {
     observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) {
-            continue;
-          }
-
           const callback = callbacks.get(entry.target);
           if (!callback) {
             continue;
           }
 
-          callback();
-          callbacks.delete(entry.target);
-          observer?.unobserve(entry.target);
+          callback(entry.isIntersecting);
         }
       },
       { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
@@ -64,7 +58,7 @@ export function useRevealOnScroll<T extends HTMLElement>(): UseRevealOnScrollRes
   });
 
   useEffect(() => {
-    if (!shouldAnimate || !element || visible) {
+    if (!shouldAnimate || !element) {
       return;
     }
 
@@ -73,14 +67,14 @@ export function useRevealOnScroll<T extends HTMLElement>(): UseRevealOnScrollRes
       return;
     }
 
-    callbacks.set(element, () => setVisible(true));
+    callbacks.set(element, (isIntersecting) => setVisible(isIntersecting));
     observerInstance.observe(element);
 
     return () => {
       callbacks.delete(element);
       observerInstance.unobserve(element);
     };
-  }, [element, shouldAnimate, visible]);
+  }, [element, shouldAnimate]);
 
   return { ref: setElement, visible, shouldAnimate };
 }

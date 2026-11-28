@@ -11,8 +11,8 @@ interface PlaceCardProps {
   revealIndex?: number;
 }
 
-const REVEAL_DELAY_STEP_MS = 90;
-const REVEAL_DELAY_MAX_INDEX = 7;
+const REVEAL_DELAY_STEP_MS = 120;
+const REVEAL_DELAY_MAX_INDEX = 3;
 
 function PinIcon() {
   return (

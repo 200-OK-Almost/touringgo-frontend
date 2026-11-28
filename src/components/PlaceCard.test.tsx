@@ -51,7 +51,7 @@ describe("PlaceCard", () => {
     const card = screen.getByRole("button");
     expect(card).toHaveClass("place-card", "place-card--reveal");
     expect(card).not.toHaveClass("place-card--visible");
-    expect(card.style.getPropertyValue("--reveal-delay")).toBe("270ms");
+    expect(card.style.getPropertyValue("--reveal-delay")).toBe("360ms");
 
     const observer = MockIntersectionObserver.instances[0];
     expect(observer.observe).toHaveBeenCalledWith(card);

@@ -18,8 +18,10 @@ describe("useRevealOnScroll", () => {
     vi.unstubAllGlobals();
   });
 
-  it("anima cuando el elemento entra en pantalla", () => {
-    const { result } = renderHook(() => useRevealOnScroll<HTMLDivElement>());
+  it("alterna la visibilidad al entrar y salir para repetir la animación", () => {
+    const { result, unmount } = renderHook(() =>
+      useRevealOnScroll<HTMLDivElement>()
+    );
 
     expect(result.current.shouldAnimate).toBe(true);
     expect(result.current.visible).toBe(false);
@@ -30,14 +32,31 @@ describe("useRevealOnScroll", () => {
     const observer = MockIntersectionObserver.instances[0];
     expect(observer.observe).toHaveBeenCalledWith(node);
 
-    act(() => {
-      observer.callback(
-        [{ isIntersecting: true, target: node } as unknown as IntersectionObserverEntry],
-        observer as unknown as IntersectionObserver
-      );
-    });
+    const emitir = (isIntersecting: boolean) => {
+      act(() => {
+        observer.callback(
+          [
+            {
+              isIntersecting,
+              target: node,
+            } as unknown as IntersectionObserverEntry,
+          ],
+          observer as unknown as IntersectionObserver
+        );
+      });
+    };
 
+    emitir(true);
     expect(result.current.visible).toBe(true);
+    expect(observer.unobserve).not.toHaveBeenCalledWith(node);
+
+    emitir(false);
+    expect(result.current.visible).toBe(false);
+
+    emitir(true);
+    expect(result.current.visible).toBe(true);
+
+    unmount();
     expect(observer.unobserve).toHaveBeenCalledWith(node);
   });
 

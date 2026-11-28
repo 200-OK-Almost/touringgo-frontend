@@ -35,7 +35,7 @@
 }
 
 .place-card--reveal.place-card--visible {
-  animation: place-card-reveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: place-card-reveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
