@@ -29,6 +29,35 @@
   outline-offset: 2px;
 }
 
+.place-card--reveal {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.place-card--reveal.place-card--visible {
+  animation: place-card-reveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes place-card-reveal {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-card--reveal {
+    opacity: 1;
+    translate: 0 0;
+    animation: none;
+  }
+}
+
 .place-card__media {
   position: relative;
   height: 11rem;
