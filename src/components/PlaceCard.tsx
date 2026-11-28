@@ -1,12 +1,18 @@
+import type { CSSProperties } from "react";
 import type { LugarResumenDto } from "../api/types";
 import { barrioLabel, categoriaLabel, formatearPuntuacion, precioLabel } from "../lib/format";
+import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 import SmartImage from "./SmartImage";
 import "./PlaceCard.css";
 
 interface PlaceCardProps {
   lugar: LugarResumenDto;
   onClick: () => void;
+  revealIndex?: number;
 }
+
+const REVEAL_DELAY_STEP_MS = 90;
+const REVEAL_DELAY_MAX_INDEX = 7;
 
 function PinIcon() {
   return (
@@ -27,7 +33,8 @@ function PinIcon() {
   );
 }
 
-export default function PlaceCard({ lugar, onClick }: PlaceCardProps) {
+export default function PlaceCard({ lugar, onClick, revealIndex = 0 }: PlaceCardProps) {
+  const { ref, visible, shouldAnimate } = useRevealOnScroll<HTMLButtonElement>();
   const puntuacion = formatearPuntuacion(lugar.puntuacion);
   const ubicacion = lugar.subzona ? `${barrioLabel(lugar.barrio)} • ${lugar.subzona}` : barrioLabel(lugar.barrio);
   const categoria = lugar.categorias[0]
@@ -36,8 +43,26 @@ export default function PlaceCard({ lugar, onClick }: PlaceCardProps) {
     ? "Alojamiento / Hotel"
     : "Punto de interés";
 
+  const revealClass = shouldAnimate
+    ? ` place-card--reveal${visible ? " place-card--visible" : ""}`
+    : "";
+
+  const revealStyle = shouldAnimate
+    ? ({
+        "--reveal-delay": `${
+          Math.min(revealIndex, REVEAL_DELAY_MAX_INDEX) * REVEAL_DELAY_STEP_MS
+        }ms`,
+      } as CSSProperties)
+    : undefined;
+
   return (
-    <button type="button" className="place-card" onClick={onClick}>
+    <button
+      ref={ref}
+      type="button"
+      className={`place-card${revealClass}`}
+      style={revealStyle}
+      onClick={onClick}
+    >
       <div className="place-card__media">
         <SmartImage src={lugar.fotoPortadaUrl} alt={lugar.nombre} />
         <span className="place-card__badge place-card__badge--barrio">{ubicacion}</span>

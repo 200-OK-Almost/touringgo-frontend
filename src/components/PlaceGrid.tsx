@@ -42,8 +42,13 @@ export default function PlaceGrid({
 
   return (
     <div className="place-grid">
-      {lugares.map((lugar) => (
-        <PlaceCard key={lugar.id} lugar={lugar} onClick={() => onSelect(lugar)} />
+      {lugares.map((lugar, index) => (
+        <PlaceCard
+          key={lugar.id}
+          lugar={lugar}
+          revealIndex={index}
+          onClick={() => onSelect(lugar)}
+        />
       ))}
     </div>
   );
