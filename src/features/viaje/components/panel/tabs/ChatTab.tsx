@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
+  AccionPropuestaDto,
   AclaracionDto,
   AplicarAccionAsistenteDto,
   AsistenteCapacidadesDto,
+  CambioRefinamientoDto,
   ItinerarioViewModel,
   RecomendacionLugarDto,
   ReferenciaParada,
+  RefinamientoPropuestaDto,
+  TipoRefinamientoAsistente,
   ViajeDto,
 } from "../../../types";
 import {
@@ -42,6 +46,8 @@ type ChatMessage = {
   advertencia?: string | null;
   puedeAplicar?: boolean;
   accion?: "recargar";
+  accionAsistente?: AccionPropuestaDto | null;
+  refinamiento?: RefinamientoPropuestaDto | null;
   aclaracion?: AclaracionDto | null;
   mensajeOriginal?: string;
 };
@@ -149,6 +155,117 @@ function construirMensajeAclaracion(
   }
 
   return `Reemplazá ${etiqueta}`;
+}
+
+const ETIQUETAS_REFINAMIENTO: Record<TipoRefinamientoAsistente, string> = {
+  MasEconomico: "Más económico",
+  MasCerca: "Más cerca",
+};
+
+function formatearNivelPrecio(nivel: number): string {
+  return "$".repeat(Math.max(1, Math.min(3, nivel)));
+}
+
+function formatearDistancia(metros: number | null): string | null {
+  if (metros === null) {
+    return null;
+  }
+
+  return metros >= 1000
+    ? `${(metros / 1000).toFixed(1)} km`
+    : `${metros} m`;
+}
+
+function detalleCambio(
+  cambio: CambioRefinamientoDto,
+  tipo: TipoRefinamientoAsistente
+): string | null {
+  if (tipo === "MasEconomico") {
+    return `${formatearNivelPrecio(cambio.nivelPrecioActual)} → ${formatearNivelPrecio(
+      cambio.nivelPrecioNuevo
+    )}`;
+  }
+
+  const actual = formatearDistancia(cambio.distanciaActualMetros);
+  const nuevo = formatearDistancia(cambio.distanciaNuevaMetros);
+
+  return actual && nuevo ? `${actual} → ${nuevo}` : null;
+}
+
+interface RefinamientoCardProps {
+  refinamiento: RefinamientoPropuestaDto;
+  accion: AccionPropuestaDto | null | undefined;
+  puedeAplicar: boolean;
+  aplicando: boolean;
+  onAplicar: (accion: AccionPropuestaDto) => void;
+}
+
+function RefinamientoCard({
+  refinamiento,
+  accion,
+  puedeAplicar,
+  aplicando,
+  onAplicar,
+}: RefinamientoCardProps) {
+  const cantidad = refinamiento.cambios.length;
+  const puedeRefinar =
+    puedeAplicar &&
+    accion?.tipo === "RefinarItinerario" &&
+    Boolean(accion.version);
+
+  return (
+    <div className="chat-refinamiento">
+      <div className="chat-refinamiento__header">
+        <span className="chat-refinamiento__titulo">
+          Refinamiento · {ETIQUETAS_REFINAMIENTO[refinamiento.tipo]}
+        </span>
+        <span className="chat-refinamiento__cantidad">
+          {cantidad} {cantidad === 1 ? "cambio" : "cambios"}
+        </span>
+      </div>
+
+      <ul className="chat-refinamiento__cambios">
+        {refinamiento.cambios.map((cambio) => {
+          const detalle = detalleCambio(cambio, refinamiento.tipo);
+
+          return (
+            <li key={cambio.paradaId} className="chat-refinamiento__cambio">
+              <span className="chat-refinamiento__lugares">
+                <span className="chat-refinamiento__lugar">
+                  {cambio.lugarActualNombre}
+                </span>
+                <span
+                  className="chat-refinamiento__flecha"
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span className="chat-refinamiento__lugar chat-refinamiento__lugar--nuevo">
+                  {cambio.lugarNuevoNombre}
+                </span>
+              </span>
+              {detalle && (
+                <span className="chat-refinamiento__detalle">{detalle}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {puedeRefinar && (
+        <div className="chat-refinamiento__acciones">
+          <button
+            type="button"
+            className="chat-refinamiento__btn"
+            disabled={aplicando}
+            onClick={() => onAplicar(accion!)}
+          >
+            {aplicando ? "Aplicando..." : "Aplicar refinamiento"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface RecomendacionCardProps {
@@ -390,6 +507,8 @@ export function ChatTab({
           recomendaciones: respuesta.recomendaciones,
           advertencia: respuesta.advertencia,
           puedeAplicar: respuesta.puedeAplicar,
+          accionAsistente: respuesta.accion,
+          refinamiento: respuesta.refinamiento,
           aclaracion: respuesta.aclaracion,
           mensajeOriginal: texto,
         },
@@ -485,6 +604,67 @@ export function ChatTab({
     }
   };
 
+  const handleAplicarRefinamiento = async (
+    mensajeId: string,
+    accion: AccionPropuestaDto
+  ) => {
+    if (
+      aplicando ||
+      bloqueado ||
+      accion.tipo !== "RefinarItinerario" ||
+      !accion.version ||
+      !accion.tipoRefinamiento
+    ) {
+      return;
+    }
+
+    setAplicando(true);
+
+    try {
+      await aplicarAccionAsistente(viaje.id, {
+        tipo: "RefinarItinerario",
+        numeroDia: accion.numeroDia,
+        lugarId: null,
+        paradaId: null,
+        turno: null,
+        tipoRefinamiento: accion.tipoRefinamiento,
+        version: accion.version,
+      });
+
+      setMensajes((prev) =>
+        prev.map((mensaje) =>
+          mensaje.id === mensajeId
+            ? { ...mensaje, accionAsistente: null }
+            : mensaje
+        )
+      );
+
+      await onItinerarioActualizado();
+
+      setMensajes((prev) => [
+        ...prev,
+        {
+          id: crearIdMensaje(),
+          rol: "assistant",
+          contenido: "Listo, apliqué el refinamiento al itinerario.",
+        },
+      ]);
+    } catch (error) {
+      const errorChat = crearMensajeError(error, "aplicar");
+
+      setMensajes((prev) => [
+        ...prev,
+        {
+          id: crearIdMensaje(),
+          rol: "assistant",
+          ...errorChat,
+        },
+      ]);
+    } finally {
+      setAplicando(false);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) {
       return;
@@ -545,6 +725,18 @@ export function ChatTab({
                 <p className="chat-message__advertencia">
                   {mensaje.advertencia}
                 </p>
+              )}
+
+              {mensaje.refinamiento && (
+                <RefinamientoCard
+                  refinamiento={mensaje.refinamiento}
+                  accion={mensaje.accionAsistente}
+                  puedeAplicar={Boolean(mensaje.puedeAplicar) && puedeAplicar}
+                  aplicando={aplicando}
+                  onAplicar={(accion) =>
+                    handleAplicarRefinamiento(mensaje.id, accion)
+                  }
+                />
               )}
 
               {mensaje.accion === "recargar" && (

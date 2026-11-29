@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LugarDetalleDto } from "../../../../../api/types";
 import { ApiError } from "../../../../../api/client";
 import type {
+  AccionPropuestaDto,
   AsistenteCapacidadesDto,
   AsistenteResponseDto,
+  CambioRefinamientoDto,
   ItinerarioViewModel,
   RecomendacionLugarDto,
   ReferenciaParada,
+  RefinamientoPropuestaDto,
   ViajeDto,
 } from "../../../types";
 import {
@@ -151,10 +154,67 @@ function crearRespuesta(
     puedeAplicar: true,
     recomendaciones: [crearRecomendacion()],
     accion: null,
+    refinamiento: null,
     aclaracion: null,
     advertencia: null,
     ...sobrescribir,
   };
+}
+
+function crearCambioRefinamiento(
+  sobrescribir: Partial<CambioRefinamientoDto> = {}
+): CambioRefinamientoDto {
+  return {
+    paradaId: PARADA_ID,
+    lugarActualId: "77777777-7777-7777-7777-777777777777",
+    lugarActualNombre: "Café caro",
+    lugarNuevoId: LUGAR_ID,
+    lugarNuevoNombre: "Café barato",
+    nivelPrecioActual: 3,
+    nivelPrecioNuevo: 1,
+    distanciaActualMetros: 850,
+    distanciaNuevaMetros: 700,
+    ...sobrescribir,
+  };
+}
+
+function crearRefinamiento(
+  sobrescribir: Partial<RefinamientoPropuestaDto> = {}
+): RefinamientoPropuestaDto {
+  return {
+    tipo: "MasEconomico",
+    numeroDia: 1,
+    version: "v1",
+    cambios: [crearCambioRefinamiento()],
+    ...sobrescribir,
+  };
+}
+
+function crearAccionRefinamiento(
+  sobrescribir: Partial<AccionPropuestaDto> = {}
+): AccionPropuestaDto {
+  return {
+    tipo: "RefinarItinerario",
+    numeroDia: 1,
+    lugarId: null,
+    paradaId: null,
+    turno: null,
+    tipoRefinamiento: "MasEconomico",
+    version: "v1",
+    ...sobrescribir,
+  };
+}
+
+function crearRespuestaRefinamiento(
+  sobrescribir: Partial<AsistenteResponseDto> = {}
+): AsistenteResponseDto {
+  return crearRespuesta({
+    mensaje: "Puedo bajar el costo de 1 parada.",
+    recomendaciones: [],
+    accion: crearAccionRefinamiento(),
+    refinamiento: crearRefinamiento(),
+    ...sobrescribir,
+  });
 }
 
 interface RenderOptions {
@@ -361,6 +421,141 @@ describe("ChatTab", () => {
         turno: null,
         version: "v1",
       });
+    });
+  });
+
+  it("muestra y aplica una propuesta de refinamiento económico", async () => {
+    enviarMensajeMock.mockResolvedValue(crearRespuestaRefinamiento());
+    const { onItinerarioActualizado } = renderChat();
+
+    await enviarTexto("Hacelo más económico");
+
+    expect(
+      await screen.findByText("Refinamiento · Más económico")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Café caro")).toBeInTheDocument();
+    expect(screen.getByText("Café barato")).toBeInTheDocument();
+    expect(screen.getByText("$$$ → $")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Agregar al día 1" })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Aplicar refinamiento" })
+    );
+
+    await waitFor(() => {
+      expect(aplicarAccionMock).toHaveBeenCalledWith(VIAJE_ID, {
+        tipo: "RefinarItinerario",
+        numeroDia: 1,
+        lugarId: null,
+        paradaId: null,
+        turno: null,
+        tipoRefinamiento: "MasEconomico",
+        version: "v1",
+      });
+    });
+
+    expect(onItinerarioActualizado).toHaveBeenCalled();
+    expect(
+      await screen.findByText("Listo, apliqué el refinamiento al itinerario.")
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Aplicar refinamiento" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("muestra la reducción de distancia en refinamientos de cercanía", async () => {
+    enviarMensajeMock.mockResolvedValue(
+      crearRespuestaRefinamiento({
+        mensaje: "Puedo acercar 1 parada al recorrido.",
+        accion: crearAccionRefinamiento({
+          tipoRefinamiento: "MasCerca",
+        }),
+        refinamiento: crearRefinamiento({ tipo: "MasCerca" }),
+      })
+    );
+
+    renderChat();
+    await enviarTexto("Que quede más cerca");
+
+    expect(
+      await screen.findByText("Refinamiento · Más cerca")
+    ).toBeInTheDocument();
+    expect(screen.getByText("850 m → 700 m")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Aplicar refinamiento" })
+    ).toBeInTheDocument();
+  });
+
+  it("no muestra el botón de refinamiento si no puede aplicar", async () => {
+    enviarMensajeMock.mockResolvedValue(
+      crearRespuestaRefinamiento({
+        puedeAplicar: false,
+        accion: null,
+      })
+    );
+
+    renderChat();
+    await enviarTexto("Hacelo más económico");
+
+    await screen.findByText("Refinamiento · Más económico");
+    expect(
+      screen.queryByRole("button", { name: "Aplicar refinamiento" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("no muestra propuesta cuando no hay cambios", async () => {
+    enviarMensajeMock.mockResolvedValue(
+      crearRespuesta({
+        mensaje:
+          "El itinerario ya está en la opción más económica que encontré.",
+        recomendaciones: [],
+        accion: null,
+        refinamiento: null,
+      })
+    );
+
+    renderChat();
+    await enviarTexto("Hacelo más económico");
+
+    expect(
+      await screen.findByText(
+        "El itinerario ya está en la opción más económica que encontré."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Refinamiento ·/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Aplicar refinamiento" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("muestra recargar ante un 409 al aplicar un refinamiento", async () => {
+    enviarMensajeMock.mockResolvedValue(crearRespuestaRefinamiento());
+    aplicarAccionMock.mockRejectedValueOnce(
+      new ApiError(409, "El itinerario cambió.")
+    );
+    const { onItinerarioActualizado } = renderChat();
+
+    await enviarTexto("Hacelo más económico");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Aplicar refinamiento" })
+    );
+
+    expect(
+      await screen.findByText(
+        "El itinerario cambió desde que se generó esta recomendación."
+      )
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Recargar itinerario" })
+    );
+
+    await waitFor(() => {
+      expect(onItinerarioActualizado).toHaveBeenCalled();
     });
   });
 
