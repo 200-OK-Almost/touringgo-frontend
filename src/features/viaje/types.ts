@@ -234,12 +234,34 @@ export type AclaracionDto = {
   opciones: OpcionAclaracionDto[]
 }
 
-export type AccionPropuestaDto = {
-  tipo: "AgregarParada" | "ReemplazarParada"
+export type TipoRefinamientoAsistente = "MasEconomico" | "MasCerca"
+
+export type CambioRefinamientoDto = {
+  paradaId: string
+  lugarActualId: string
+  lugarActualNombre: string
+  lugarNuevoId: string
+  lugarNuevoNombre: string
+  nivelPrecioActual: number
+  nivelPrecioNuevo: number
+  distanciaActualMetros: number | null
+  distanciaNuevaMetros: number | null
+}
+
+export type RefinamientoPropuestaDto = {
+  tipo: TipoRefinamientoAsistente
   numeroDia: number
-  lugarId: string
+  version: string
+  cambios: CambioRefinamientoDto[]
+}
+
+export type AccionPropuestaDto = {
+  tipo: "AgregarParada" | "ReemplazarParada" | "RefinarItinerario"
+  numeroDia: number
+  lugarId: string | null
   paradaId: string | null
   turno: Turno | null
+  tipoRefinamiento?: TipoRefinamientoAsistente | null
   version: string
 }
 
@@ -250,6 +272,7 @@ export type AsistenteResponseDto = {
   puedeAplicar: boolean
   recomendaciones: RecomendacionLugarDto[]
   accion: AccionPropuestaDto | null
+  refinamiento: RefinamientoPropuestaDto | null
   aclaracion: AclaracionDto | null
   advertencia: string | null
 }

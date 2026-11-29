@@ -151,6 +151,7 @@ function crearRespuesta(
     puedeAplicar: true,
     recomendaciones: [crearRecomendacion()],
     accion: null,
+    refinamiento: null,
     aclaracion: null,
     advertencia: null,
     ...sobrescribir,
