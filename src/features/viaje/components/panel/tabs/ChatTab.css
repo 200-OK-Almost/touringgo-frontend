@@ -538,3 +538,30 @@
   font-weight: 600;
 }
 
+.chat-refinamiento__acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.55rem;
+}
+
+.chat-refinamiento__btn {
+  border: none;
+  border-radius: 8px;
+  background-color: var(--primary);
+  color: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 0.6rem;
+}
+
+.chat-refinamiento__btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.chat-refinamiento__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+

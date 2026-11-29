@@ -194,10 +194,24 @@ function detalleCambio(
 
 interface RefinamientoCardProps {
   refinamiento: RefinamientoPropuestaDto;
+  accion: AccionPropuestaDto | null | undefined;
+  puedeAplicar: boolean;
+  aplicando: boolean;
+  onAplicar: (accion: AccionPropuestaDto) => void;
 }
 
-function RefinamientoCard({ refinamiento }: RefinamientoCardProps) {
+function RefinamientoCard({
+  refinamiento,
+  accion,
+  puedeAplicar,
+  aplicando,
+  onAplicar,
+}: RefinamientoCardProps) {
   const cantidad = refinamiento.cambios.length;
+  const puedeRefinar =
+    puedeAplicar &&
+    accion?.tipo === "RefinarItinerario" &&
+    Boolean(accion.version);
 
   return (
     <div className="chat-refinamiento">
@@ -237,6 +251,19 @@ function RefinamientoCard({ refinamiento }: RefinamientoCardProps) {
           );
         })}
       </ul>
+
+      {puedeRefinar && (
+        <div className="chat-refinamiento__acciones">
+          <button
+            type="button"
+            className="chat-refinamiento__btn"
+            disabled={aplicando}
+            onClick={() => onAplicar(accion!)}
+          >
+            {aplicando ? "Aplicando..." : "Aplicar refinamiento"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -577,6 +604,67 @@ export function ChatTab({
     }
   };
 
+  const handleAplicarRefinamiento = async (
+    mensajeId: string,
+    accion: AccionPropuestaDto
+  ) => {
+    if (
+      aplicando ||
+      bloqueado ||
+      accion.tipo !== "RefinarItinerario" ||
+      !accion.version ||
+      !accion.tipoRefinamiento
+    ) {
+      return;
+    }
+
+    setAplicando(true);
+
+    try {
+      await aplicarAccionAsistente(viaje.id, {
+        tipo: "RefinarItinerario",
+        numeroDia: accion.numeroDia,
+        lugarId: null,
+        paradaId: null,
+        turno: null,
+        tipoRefinamiento: accion.tipoRefinamiento,
+        version: accion.version,
+      });
+
+      setMensajes((prev) =>
+        prev.map((mensaje) =>
+          mensaje.id === mensajeId
+            ? { ...mensaje, accionAsistente: null }
+            : mensaje
+        )
+      );
+
+      await onItinerarioActualizado();
+
+      setMensajes((prev) => [
+        ...prev,
+        {
+          id: crearIdMensaje(),
+          rol: "assistant",
+          contenido: "Listo, apliqué el refinamiento al itinerario.",
+        },
+      ]);
+    } catch (error) {
+      const errorChat = crearMensajeError(error, "aplicar");
+
+      setMensajes((prev) => [
+        ...prev,
+        {
+          id: crearIdMensaje(),
+          rol: "assistant",
+          ...errorChat,
+        },
+      ]);
+    } finally {
+      setAplicando(false);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) {
       return;
@@ -640,7 +728,15 @@ export function ChatTab({
               )}
 
               {mensaje.refinamiento && (
-                <RefinamientoCard refinamiento={mensaje.refinamiento} />
+                <RefinamientoCard
+                  refinamiento={mensaje.refinamiento}
+                  accion={mensaje.accionAsistente}
+                  puedeAplicar={Boolean(mensaje.puedeAplicar) && puedeAplicar}
+                  aplicando={aplicando}
+                  onAplicar={(accion) =>
+                    handleAplicarRefinamiento(mensaje.id, accion)
+                  }
+                />
               )}
 
               {mensaje.accion === "recargar" && (
