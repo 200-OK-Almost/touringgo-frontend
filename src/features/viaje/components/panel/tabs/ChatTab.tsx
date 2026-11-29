@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
+  AccionPropuestaDto,
   AclaracionDto,
   AplicarAccionAsistenteDto,
   AsistenteCapacidadesDto,
+  CambioRefinamientoDto,
   ItinerarioViewModel,
   RecomendacionLugarDto,
   ReferenciaParada,
+  RefinamientoPropuestaDto,
+  TipoRefinamientoAsistente,
   ViajeDto,
 } from "../../../types";
 import {
@@ -42,6 +46,8 @@ type ChatMessage = {
   advertencia?: string | null;
   puedeAplicar?: boolean;
   accion?: "recargar";
+  accionAsistente?: AccionPropuestaDto | null;
+  refinamiento?: RefinamientoPropuestaDto | null;
   aclaracion?: AclaracionDto | null;
   mensajeOriginal?: string;
 };
@@ -149,6 +155,90 @@ function construirMensajeAclaracion(
   }
 
   return `Reemplazá ${etiqueta}`;
+}
+
+const ETIQUETAS_REFINAMIENTO: Record<TipoRefinamientoAsistente, string> = {
+  MasEconomico: "Más económico",
+  MasCerca: "Más cerca",
+};
+
+function formatearNivelPrecio(nivel: number): string {
+  return "$".repeat(Math.max(1, Math.min(3, nivel)));
+}
+
+function formatearDistancia(metros: number | null): string | null {
+  if (metros === null) {
+    return null;
+  }
+
+  return metros >= 1000
+    ? `${(metros / 1000).toFixed(1)} km`
+    : `${metros} m`;
+}
+
+function detalleCambio(
+  cambio: CambioRefinamientoDto,
+  tipo: TipoRefinamientoAsistente
+): string | null {
+  if (tipo === "MasEconomico") {
+    return `${formatearNivelPrecio(cambio.nivelPrecioActual)} → ${formatearNivelPrecio(
+      cambio.nivelPrecioNuevo
+    )}`;
+  }
+
+  const actual = formatearDistancia(cambio.distanciaActualMetros);
+  const nuevo = formatearDistancia(cambio.distanciaNuevaMetros);
+
+  return actual && nuevo ? `${actual} → ${nuevo}` : null;
+}
+
+interface RefinamientoCardProps {
+  refinamiento: RefinamientoPropuestaDto;
+}
+
+function RefinamientoCard({ refinamiento }: RefinamientoCardProps) {
+  const cantidad = refinamiento.cambios.length;
+
+  return (
+    <div className="chat-refinamiento">
+      <div className="chat-refinamiento__header">
+        <span className="chat-refinamiento__titulo">
+          Refinamiento · {ETIQUETAS_REFINAMIENTO[refinamiento.tipo]}
+        </span>
+        <span className="chat-refinamiento__cantidad">
+          {cantidad} {cantidad === 1 ? "cambio" : "cambios"}
+        </span>
+      </div>
+
+      <ul className="chat-refinamiento__cambios">
+        {refinamiento.cambios.map((cambio) => {
+          const detalle = detalleCambio(cambio, refinamiento.tipo);
+
+          return (
+            <li key={cambio.paradaId} className="chat-refinamiento__cambio">
+              <span className="chat-refinamiento__lugares">
+                <span className="chat-refinamiento__lugar">
+                  {cambio.lugarActualNombre}
+                </span>
+                <span
+                  className="chat-refinamiento__flecha"
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span className="chat-refinamiento__lugar chat-refinamiento__lugar--nuevo">
+                  {cambio.lugarNuevoNombre}
+                </span>
+              </span>
+              {detalle && (
+                <span className="chat-refinamiento__detalle">{detalle}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 interface RecomendacionCardProps {
@@ -390,6 +480,8 @@ export function ChatTab({
           recomendaciones: respuesta.recomendaciones,
           advertencia: respuesta.advertencia,
           puedeAplicar: respuesta.puedeAplicar,
+          accionAsistente: respuesta.accion,
+          refinamiento: respuesta.refinamiento,
           aclaracion: respuesta.aclaracion,
           mensajeOriginal: texto,
         },
@@ -545,6 +637,10 @@ export function ChatTab({
                 <p className="chat-message__advertencia">
                   {mensaje.advertencia}
                 </p>
+              )}
+
+              {mensaje.refinamiento && (
+                <RefinamientoCard refinamiento={mensaje.refinamiento} />
               )}
 
               {mensaje.accion === "recargar" && (
