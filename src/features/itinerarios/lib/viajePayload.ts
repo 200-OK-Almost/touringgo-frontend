@@ -7,7 +7,7 @@ function construirDia(dia: DiaPlanificacion): ViajeDiaCreateDto {
     throw new Error(`El día ${dia.dia} está incompleto.`);
   }
 
-  if (dia.categoriasPrioritarias.length < 2) {
+  if (!dia.usarMisPreferencias && dia.categoriasPrioritarias.length < 2) {
     throw new Error(`El día ${dia.dia} necesita al menos 2 categorías.`);
   }
 

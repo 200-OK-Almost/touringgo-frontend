@@ -5,6 +5,7 @@ import {
   IoPeople,
   IoPeopleOutline,
   IoPersonOutline,
+  IoStarOutline,
 } from "react-icons/io5";
 import { BsGem, BsPiggyBank, BsWallet2 } from "react-icons/bs";
 import { SelectableCard } from "../../../components/SelectableCard";
@@ -135,9 +136,11 @@ function PreferenciasDia({
 }: PreferenciasDiaProps) {
   const modalidadViaje = dia?.modalidadViaje ?? null;
   const categoriasPrioritarias = dia?.categoriasPrioritarias ?? [];
+  const usarMisPreferencias = dia?.usarMisPreferencias ?? false;
   const ritmoVisita = dia?.ritmoVisita ?? null;
   const presupuestoNivel = dia?.presupuestoNivel ?? null;
-  const limiteAlcanzado = categoriasPrioritarias.length >= MAX_CATEGORIAS;
+  const limiteAlcanzado =
+    !usarMisPreferencias && categoriasPrioritarias.length >= MAX_CATEGORIAS;
 
   const categoriaOptions: CategoriaOption[] = categorias.map((categoria) => ({
     title: categoria.nombre,
@@ -187,33 +190,55 @@ function PreferenciasDia({
           className="categories-help"
           aria-live="polite"
         >
-          <p className="categories-help__text">
-            {categoriasPrioritarias.length} de {MAX_CATEGORIAS}{" "}
-            {categoriasPrioritarias.length === 1
-              ? "seleccionada"
-              : "seleccionadas"}
-          </p>
-          <span className="categories-help__hint">
-            {limiteAlcanzado
-              ? "Límite alcanzado"
-              : categoriasPrioritarias.length < 2
-                ? "Elegí al menos 2"
-                : "Hasta 4 categorías"}
-          </span>
-          <span className="categories-meter" aria-hidden="true">
-            {Array.from({ length: MAX_CATEGORIAS }, (_, index) => (
-              <span
-                key={index}
-                className={`categories-meter__segment ${
-                  index < categoriasPrioritarias.length
-                    ? "categories-meter__segment--on"
-                    : ""
-                }`}
-              />
-            ))}
-          </span>
+          {usarMisPreferencias ? (
+            <p className="categories-help__text">Usando preferencias del perfil</p>
+          ) : (
+            <>
+              <p className="categories-help__text">
+                {categoriasPrioritarias.length} de {MAX_CATEGORIAS}{" "}
+                {categoriasPrioritarias.length === 1
+                  ? "seleccionada"
+                  : "seleccionadas"}
+              </p>
+              <span className="categories-help__hint">
+                {limiteAlcanzado
+                  ? "Límite alcanzado"
+                  : categoriasPrioritarias.length < 2
+                    ? "Elegí al menos 2"
+                    : "Hasta 4 categorías"}
+              </span>
+              <span className="categories-meter" aria-hidden="true">
+                {Array.from({ length: MAX_CATEGORIAS }, (_, index) => (
+                  <span
+                    key={index}
+                    className={`categories-meter__segment ${
+                      index < categoriasPrioritarias.length
+                        ? "categories-meter__segment--on"
+                        : ""
+                    }`}
+                  />
+                ))}
+              </span>
+            </>
+          )}
         </div>
       </div>
+      <SelectableCard
+        title="Usar mis preferencias"
+        description="Se usarán las categorías que configuraste en tu perfil"
+        icon={<IoStarOutline />}
+        selected={usarMisPreferencias}
+        selectionIndicator="radio"
+        onClick={() => {
+          onChange({
+            usarMisPreferencias: !usarMisPreferencias,
+            categoriasPrioritarias: !usarMisPreferencias
+              ? []
+              : categoriasPrioritarias,
+          });
+        }}
+        variant="small"
+      />
       <SelectableCardGroup
         role="group"
         labelledBy="preferences-categorias-title"
@@ -236,11 +261,11 @@ function PreferenciasDia({
               title={categoria.title}
               icon={categoria.icon}
               selected={seleccionada}
-              disabled={!seleccionada && limiteAlcanzado}
+              disabled={!seleccionada && (limiteAlcanzado || usarMisPreferencias)}
               variant="big"
               selectionIndicator="checkbox"
               onClick={() => {
-                if (!seleccionada && limiteAlcanzado) {
+                if (!seleccionada && (limiteAlcanzado || usarMisPreferencias)) {
                   return;
                 }
 

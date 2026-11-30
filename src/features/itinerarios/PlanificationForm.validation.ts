@@ -107,10 +107,12 @@ export function validateStep(formData: ItineraryFormData, step: number): FormErr
         }
 
         if (
-          dia.categoriasPrioritarias.length < 2 ||
-          dia.categoriasPrioritarias.length > 4
+          !dia.usarMisPreferencias &&
+          (dia.categoriasPrioritarias.length < 2 ||
+            dia.categoriasPrioritarias.length > 4)
         ) {
-          errors.categoriasPrioritarias = "Seleccioná entre 2 y 4 categorías.";
+          errors.categoriasPrioritarias =
+            "Seleccioná entre 2 y 4 categorías, o usá tus preferencias de perfil.";
         }
 
         if (dia.ritmoVisita == null) {

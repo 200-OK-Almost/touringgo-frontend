@@ -45,6 +45,7 @@ export function construirDias(
       hospedajeBarrio: previo?.hospedajeBarrio ?? null,
       modalidadViaje: previo?.modalidadViaje ?? null,
       categoriasPrioritarias: previo?.categoriasPrioritarias ?? [],
+      usarMisPreferencias: previo?.usarMisPreferencias ?? false,
       ritmoVisita: previo?.ritmoVisita ?? null,
       presupuestoNivel: previo?.presupuestoNivel ?? null,
     };
@@ -84,10 +85,14 @@ export function diasFaltantes(dias: DiaPlanificacion[]): string[] {
 }
 
 export function preferenciasDiaCompletas(dia: DiaPlanificacion): boolean {
+  const categoriasValidas =
+    dia.usarMisPreferencias ||
+    (dia.categoriasPrioritarias.length >= 2 &&
+      dia.categoriasPrioritarias.length <= 4);
+
   return Boolean(
     dia.modalidadViaje &&
-      dia.categoriasPrioritarias.length >= 2 &&
-      dia.categoriasPrioritarias.length <= 4 &&
+      categoriasValidas &&
       dia.ritmoVisita &&
       dia.presupuestoNivel
   );

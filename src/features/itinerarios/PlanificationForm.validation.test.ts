@@ -27,6 +27,7 @@ function dia(
     hospedajeBarrio: null,
     modalidadViaje: barrio ? "Solo" : null,
     categoriasPrioritarias: [],
+    usarMisPreferencias: false,
     ritmoVisita: null,
     presupuestoNivel: null,
     ...sobrescribir,
@@ -120,7 +121,7 @@ describe("validateStep — paso Intereses y estilo", () => {
 
     expect(errors.modalidadViaje).toBe("Seleccioná una modalidad de viaje.");
     expect(errors.categoriasPrioritarias).toBe(
-      "Seleccioná entre 2 y 4 categorías."
+      "Seleccioná entre 2 y 4 categorías, o usá tus preferencias de perfil."
     );
     expect(errors.ritmoVisita).toBe("Seleccioná el ritmo de la salida.");
     expect(errors.presupuestoNivel).toBe(
@@ -188,5 +189,40 @@ describe("validateStep — paso Intereses y estilo", () => {
     );
 
     expect(errors).toEqual({});
+  });
+
+  it("pasa la validación de categorías cuando usarMisPreferencias está activo", () => {
+    const errors = validateStep(
+      formDataConDias([
+        dia("2026-11-18", 1, "Palermo", {
+          modalidadViaje: "Solo",
+          usarMisPreferencias: true,
+          ritmoVisita: "Activo",
+          presupuestoNivel: "Equilibrado",
+        }),
+      ]),
+      2
+    );
+
+    expect(errors.categoriasPrioritarias).toBeUndefined();
+    expect(errors).toEqual({});
+  });
+
+  it("falla la validación de categorías sin selección y sin usarMisPreferencias", () => {
+    const errors = validateStep(
+      formDataConDias([
+        dia("2026-11-18", 1, "Palermo", {
+          modalidadViaje: "Solo",
+          usarMisPreferencias: false,
+          ritmoVisita: "Activo",
+          presupuestoNivel: "Equilibrado",
+        }),
+      ]),
+      2
+    );
+
+    expect(errors.categoriasPrioritarias).toBe(
+      "Seleccioná entre 2 y 4 categorías, o usá tus preferencias de perfil."
+    );
   });
 });

@@ -17,6 +17,7 @@ export interface DiaPlanificacion {
   hospedajeBarrio: BarrioCaba | null;
   modalidadViaje: ModalidadViaje | null;
   categoriasPrioritarias: CategoriaDto[];
+  usarMisPreferencias: boolean;
   ritmoVisita: RitmoCaminata | null;
   presupuestoNivel: NivelPresupuesto | null;
 }
