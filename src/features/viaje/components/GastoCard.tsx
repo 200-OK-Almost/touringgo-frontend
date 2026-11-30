@@ -7,6 +7,7 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import "./GastoCard.css";
+import { useAuth } from "../../auth/auth-context";
 
 export interface GastoCardProps {
   gasto: GastoDto;
@@ -35,6 +36,8 @@ export function GastoCard({
   onConfirmDelete,
   onCancelDelete,
 }: GastoCardProps) {
+  const {user} = useAuth()
+
   const handleToggleSelect = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (selectable == false) return
@@ -150,17 +153,23 @@ export function GastoCard({
                 <button
                   type="button"
                   className="gasto-card__action-btn"
-                  title="Editar gasto"
+                  title={
+                    gasto.registradoPorMiembroId !== user?.id ? "No puedes editar un gasto que no registraste" : "Editar gasto"
+                  }
                   onClick={onEdit}
                   aria-label="Editar gasto"
+                  disabled={gasto.registradoPorMiembroId !== user?.id}
                 >
                   <IoPencilOutline />
                 </button>
                 <button
                   type="button"
                   className="gasto-card__action-btn gasto-card__action-btn--delete"
-                  title="Eliminar gasto"
+                  title={
+                    gasto.registradoPorMiembroId !== user?.id ? "No puedes eliminar un gasto que no registraste" : "Eliminar gasto"
+                  }
                   onClick={onDelete}
+                  disabled={gasto.registradoPorMiembroId !== user?.id}
                   aria-label="Eliminar gasto"
                 >
                   <IoTrashOutline />

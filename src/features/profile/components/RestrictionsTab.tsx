@@ -6,8 +6,7 @@ import type { PerfilUsuarioDTO, TipoDieta } from "../types";
 const DIETA_OPCIONES: { id: TipoDieta; label: string; }[] = [
   { id: "Celiaco", label: "Celíaco (Sin TACC)" },
   { id: "Vegetariano", label: "Vegetariano" },
-  { id: "Vegano", label: "Vegano" },
-  { id: "IntoleranteLactosa", label: "Intolerante a la lactosa" },
+  { id: "Vegano", label: "Vegano" }
 ];
 
 interface RestrictionsTabProps {

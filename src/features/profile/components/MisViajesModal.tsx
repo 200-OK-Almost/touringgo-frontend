@@ -6,6 +6,7 @@ import {
   actualizarViaje,
   construirViajeUpdateDto,
   eliminarViaje,
+  getMiembrosViaje,
   getMisViajes,
 } from "../../viaje/api/viajes";
 import { Link } from "react-router-dom";
@@ -16,6 +17,7 @@ import {
   obtenerBarriosPorDia,
 } from "../../viaje/lib/diasViaje";
 import { TITULO_VIAJE_POR_DEFECTO } from "../../viaje/lib/viajeTitulo";
+import { useAuth } from "../../auth/auth-context";
 
 function formatearFechaCreacion(fecha: string): string {
   const [soloFecha] = fecha.split("T");
@@ -27,6 +29,8 @@ export interface MisViajesModalProps {
 }
 
 function MisViajesModal({ isOpen, onClose }: MisViajesModalProps) {
+  const { user } = useAuth()
+
   const [viajes, setViajes] = useState<ViajeDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,7 +170,7 @@ function MisViajesModal({ isOpen, onClose }: MisViajesModalProps) {
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={TITULO_VIAJE_POR_DEFECTO} 
+      title={"Mis viajes"} 
       size="md" 
       className="profile-modal mis-viajes-modal"
     >
@@ -283,7 +287,13 @@ function MisViajesModal({ isOpen, onClose }: MisViajesModalProps) {
                       className="viaje-link"
                     >
                       <div className="viaje-link-left">
-                        <p className="viaje-link-title">{tituloViaje}</p>
+                        <div className="viaje-link-title">
+                          <p>{tituloViaje}</p>
+                          {viaje.creadoPorUsuarioId !== user?.id && 
+                            <span className="attr-chip attr-chip--miembro">Miembro</span>
+                          }
+                        </div>
+
                         <p className="viaje-link-dias">
                           {barriosPorDia.map((dia) => (
                             <span key={dia.numeroDia}>
@@ -314,8 +324,12 @@ function MisViajesModal({ isOpen, onClose }: MisViajesModalProps) {
                         className="viaje-action-btn-icon"
                         onClick={() => handleIniciarEdicion(viaje)}
                         aria-label={`Editar título de ${tituloViaje}`}
-                        title="Editar título"
-                        disabled={savingId !== null || deletingId !== null}
+                        title={
+                          viaje.creadoPorUsuarioId !== user?.id ? "No puedes editar un viaje que no creaste" : "Editar título"
+                        }
+                        disabled={
+                          savingId !== null || deletingId !== null || viaje.creadoPorUsuarioId !== user?.id
+                        }
                       >
                         <IoPencilOutline aria-hidden="true" />
                       </button>
@@ -324,8 +338,12 @@ function MisViajesModal({ isOpen, onClose }: MisViajesModalProps) {
                         className="viaje-action-btn-icon viaje-action-btn-icon--danger"
                         onClick={() => handleSolicitarEliminacion(viaje)}
                         aria-label={`Eliminar ${tituloViaje}`}
-                        title="Eliminar viaje"
-                        disabled={savingId !== null || deletingId !== null}
+                        title={
+                          viaje.creadoPorUsuarioId !== user?.id ? "No puedes eliminar un viaje que no creaste" : "Eliminiar viaje"
+                        }
+                        disabled={
+                          savingId !== null || deletingId !== null || viaje.creadoPorUsuarioId !== user?.id
+                        }
                       >
                         <IoTrashOutline aria-hidden="true" />
                       </button>

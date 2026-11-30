@@ -48,12 +48,12 @@ export function RecorridoPanel({
         </div>
       </div>
 
+      <h3 className="viaje-recorrido__day-title">
+        Día {diaSeleccionado}
+        {barrioDiaActual ? ` - ${barrioLabel(barrioDiaActual.barrio)}` : ""}
+      </h3>
       <div className="viaje-recorrido__body">
         <div className="viaje-recorrido__group">
-          <h3 className="viaje-recorrido__day-title">
-            Día {diaSeleccionado}
-            {barrioDiaActual ? ` - ${barrioLabel(barrioDiaActual.barrio)}` : ""}
-          </h3>
 
           <div className="viaje-recorrido__paradas">
             <DiaRecorrido
