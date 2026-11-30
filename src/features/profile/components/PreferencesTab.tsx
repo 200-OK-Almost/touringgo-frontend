@@ -1,6 +1,5 @@
-import { IoCafeOutline, IoWalkOutline, IoFlashOutline, IoBusOutline, IoCarOutline, IoHourglassOutline } from "react-icons/io5";
+import { IoCafeOutline, IoFlashOutline, IoHourglassOutline } from "react-icons/io5";
 import { SelectableCard } from "../../../components/SelectableCard";
-import { SelectableChip } from "../../../components/SelectableChip";
 import type { PerfilUsuarioDTO, RitmoVisita, TipoTransporte } from "../types";
 
 const RITMO_OPCIONES: { id: RitmoVisita; label: string; descripcion: string; icon: React.ReactNode; }[] = [
@@ -9,19 +8,13 @@ const RITMO_OPCIONES: { id: RitmoVisita; label: string; descripcion: string; ico
   { id: "Activo", label: "Activo", descripcion: "Días intensos aprovechando al máximo cada atracción.", icon: <IoFlashOutline /> },
 ];
 
-const TRANSPORTE_OPCIONES: { id: TipoTransporte; label: string; icon: React.ReactNode; }[] = [
-  { id: "Caminando", label: "Caminando (A pie)", icon: <IoWalkOutline /> },
-  { id: "TransportePublico", label: "Transporte público", icon: <IoBusOutline /> },
-  { id: "VehiculoPersonal", label: "Vehículo personal", icon: <IoCarOutline /> },
-];
-
 interface PreferencesTabProps {
   preferencias: PerfilUsuarioDTO["preferencias"];
   onRitmoChange: (ritmo: RitmoVisita) => void;
   onTransporteToggle: (transporte: TipoTransporte) => void;
 }
 
-export function PreferencesTab({ preferencias, onRitmoChange, onTransporteToggle }: PreferencesTabProps) {
+export function PreferencesTab({ preferencias, onRitmoChange }: PreferencesTabProps) {
   return (
     <div className="profile-section">
       <header className="profile-section__header">
@@ -41,22 +34,6 @@ export function PreferencesTab({ preferencias, onRitmoChange, onTransporteToggle
               icon={opcion.icon}
               selected={preferencias.ritmoVisitaPreferido === opcion.id}
               onClick={() => onRitmoChange(opcion.id)}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="profile-group">
-        <label className="profile-group__label">Transportes preferidos</label>
-        <p className="profile-group__hint">Elige los medios que prefieres utilizar (selecciona uno o más).</p>
-        <div className="profile-chips-grid">
-          {TRANSPORTE_OPCIONES.map((opcion) => (
-            <SelectableChip
-              key={opcion.id}
-              label={opcion.label}
-              icon={opcion.icon}
-              selected={preferencias.transportesPreferidos.includes(opcion.id)}
-              onClick={() => onTransporteToggle(opcion.id)}
             />
           ))}
         </div>
